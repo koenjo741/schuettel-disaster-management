@@ -129,31 +129,63 @@ const alertLevel = (value, { yellow, red }) =>
 // ── Flood: danubealert.com HTML scraper ──────────────────────────────────────
 async function fetchFloodData() {
     return withRetry(async () => {
-        const res = await fetch('https://danubealert.com/at/history/schwedenbrucke', {
+        const res = await fetch('https://danubealert.com/at/history/schwedenbruecke', {
             headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' },
         });
         if (!res.ok) throw new Error(`danubealert.com error: ${res.status}`);
         const html = await res.text();
 
-        const pegelMatch = html.match(/erreichte der Pegel (\d+) cm/);
-        const ldcMatch = html.match(/minimal akzeptabler Pegel \((\d+) cm\)/);
-        const hdcMatch = html.match(/maximal akzeptabler Pegel \((\d+) cm\)/);
-        const trendMatch = html.match(/Trend des Wasserpegels in den letzten 7 Tagen:\s*([^\s<]+)/);
+        const pegelMatch =
+            html.match(/<data[^>]*class="da-hero-numar"[^>]*>(\d+)<\/data>/) ||
+            html.match(/liegt der Pegel Schwedenbrücke bei (\d+)\s*cm/) ||
+            html.match(/letzte verfügbare Messung ist (\d+)\s*cm/) ||
+            html.match(/erreichte der Pegel (\d+)\s*cm/);
 
         if (!pegelMatch) throw new Error('danubealert.com: Pegel value not found in HTML');
 
+        const pegelCm = parseInt(pegelMatch[1], 10);
+        const ldcMatch =
+            html.match(/Niedrigwasserschwelle[^()]*\((\d+)\s*cm\)/) ||
+            html.match(/minimal akzeptabler Pegel \((\d+)\s*cm\)/);
+        const hdcMatch =
+            html.match(/Hochwasserschwelle[^()]*\((\d+)\s*cm\)/) ||
+            html.match(/maximal akzeptabler Pegel \((\d+)\s*cm\)/);
+
         let history = [];
-        const historyMatch = html.match(/label:\s*chartTranslations\.waterLevel,\s*data:\s*\[([\s\d,.]*)\]/i);
-        if (historyMatch) {
-            history = historyMatch[1].split(',').map(v => parseInt(v.trim(), 10)).filter(v => !isNaN(v)).reverse();
+        const rscSeriesMatch = html.match(/[01]{30,}\|(\d+(?:,\d+)+)/);
+        if (rscSeriesMatch) {
+            history = rscSeriesMatch[1]
+                .split(',')
+                .map(v => parseInt(v.trim(), 10))
+                .filter(v => !isNaN(v))
+                .slice(-8);
+        } else {
+            const legacyHistoryMatch = html.match(/label:\s*chartTranslations\.waterLevel,\s*data:\s*\[([\s\d,.]*)\]/i);
+            if (legacyHistoryMatch) {
+                history = legacyHistoryMatch[1]
+                    .split(',')
+                    .map(v => parseInt(v.trim(), 10))
+                    .filter(v => !isNaN(v))
+                    .reverse()
+                    .slice(-8);
+            }
+        }
+
+        let trend = null;
+        const legacyTrendMatch = html.match(/Trend des Wasserpegels in den letzten 7 Tagen:\s*([^\s<]+)/);
+        if (legacyTrendMatch) {
+            trend = legacyTrendMatch[1].trim();
+        } else if (history.length >= 2) {
+            const diff = pegelCm - history[0];
+            trend = diff > 1 ? 'Erhöhung' : diff < -1 ? 'Verringerung' : 'Gleichbleibend';
         }
 
         return {
-            pegelCm: parseInt(pegelMatch[1], 10),
+            pegelCm,
             ldc: ldcMatch ? parseInt(ldcMatch[1], 10) : 288,
             hdc: hdcMatch ? parseInt(hdcMatch[1], 10) : 432,
-            trend: trendMatch ? trendMatch[1].trim() : null,
-            history: history,
+            trend,
+            history,
             source: 'danubealert.com (Schwedenbrücke / eHYD #207233)',
         };
     });
@@ -1569,7 +1601,7 @@ export async function fetchAlertData() {
                     history: floodData?.history ?? [],
                     thresholds: THRESHOLDS.flood,
                     source: floodData?.source ?? 'Offline',
-                    sourceUrl: 'https://danubealert.com/at/history/schwedenbrucke',
+                    sourceUrl: 'https://danubealert.com/at/history/schwedenbruecke',
                     extraLinks: [
                         { name: 'EFAS (European Flood Awareness)', url: 'https://www.copernicus.eu/en/european-flood-awareness-system' },
                         { name: 'ERCC (Emergency Response Coordination)', url: 'https://erccportal.jrc.ec.europa.eu/' }

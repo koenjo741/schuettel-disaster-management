@@ -8,6 +8,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.17.4] – 2026-11-29
+
+### Fixed
+- **Hochwasser-Scraper (`danubealert.com` / Schwedenbrücke)**: Parser an das neue
+  Next.js-Frontend von `danubealert.com` angepasst (`<data class="da-hero-numar">`
+  mit Text-Fallbacks für den Pegelstand, LDC/HDC-Schwellenwerte, 8-Tage-Historie
+  aus den eingebetteten Chart-Daten und abgeleiteter 7-Tage-Trend).
+- URL und `sourceUrl` auf die kanonische Adresse
+  `https://danubealert.com/at/history/schwedenbruecke` aktualisiert.
+
+---
+
 ## [1.17.3] – 2026-10-10
 
 ### Fixed
