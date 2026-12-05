@@ -926,8 +926,8 @@ async function fetchBlackoutStatus() {
 }
 
 const TRAFFIC_CORRIDORS = [
-    { name: 'Schüttelstraße', lat: 48.2032, lon: 16.4018 },
     { name: 'Stadionbrücke', lat: 48.1984, lon: 16.4105 },
+    { name: 'Schüttelstraße', lat: 48.2032, lon: 16.4018 },
     { name: 'Franzensbrücke', lat: 48.2089, lon: 16.3944 },
     { name: 'Praterstern', lat: 48.2186, lon: 16.3924 },
 ];

@@ -134,7 +134,10 @@
       position: fixed;
       z-index: 9999;
       pointer-events: none;
-      max-width: 260px;
+      white-space: nowrap;
+      max-width: calc(100vw - 20px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       padding: 6px 10px;
       border-radius: 10px;
       background: rgba(15, 23, 42, 0.82);
@@ -213,7 +216,7 @@
           <div id="lastUpdate" class="text-[14px] text-slate-500 text-right hidden sm:block"></div>
           <div
             class="h-[22px] inline-flex items-center px-2 bg-slate-800 border border-slate-700 rounded text-[14px] font-mono text-slate-400">
-            v1.18.3</div>
+            v1.18.4</div>
           <button id="installBtn"
             class="hidden ml-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-lg shadow-cyan-900/20">
             <span>📲 App installieren</span>
@@ -589,9 +592,10 @@
       if (key === 'traffic' && hazard) {
         const escAttr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         const defaultLevel = (hazard.level === 'red' || hazard.level === 'yellow') ? hazard.level : 'green';
+        const corridorOrder = ['Stadionbrücke', 'Schüttelstraße', 'Franzensbrücke', 'Praterstern'];
         const corridors = (Array.isArray(hazard.corridors) && hazard.corridors.length > 0)
-          ? hazard.corridors
-          : ['Schüttelstraße', 'Stadionbrücke', 'Franzensbrücke', 'Praterstern'].map(name => ({
+          ? [...hazard.corridors].sort((a, b) => corridorOrder.indexOf(a.name) - corridorOrder.indexOf(b.name))
+          : corridorOrder.map(name => ({
               name,
               level: defaultLevel,
               fallback: true
@@ -604,9 +608,18 @@
         };
         const items = corridors.map(c => {
           const cls = textStyle[c.level] || textStyle.green;
-          const tip = c.fallback
-            ? `${c.name}: Keine Live-Verkehrsdaten (${hazard.tomtomStatus || 'offline'})`
-            : (c.closed ? `${c.name}: Gesperrt` : `${c.name}: ${c.currentSpeed} / ${c.freeFlowSpeed} km/h · ${c.congestionPct} % Verkehrsdichte`);
+          let tip;
+          if (c.fallback) {
+            tip = `${c.name}: Keine Live-Daten`;
+          } else if (c.closed) {
+            tip = `${c.name}: Gesperrt`;
+          } else if (c.level === 'green') {
+            tip = `${c.name}: Frei (${c.currentSpeed} km/h)`;
+          } else if (c.level === 'yellow') {
+            tip = `${c.name}: Zähfließend (${c.currentSpeed} statt ${c.freeFlowSpeed} km/h)`;
+          } else {
+            tip = `${c.name}: Stau (${c.currentSpeed} statt ${c.freeFlowSpeed} km/h)`;
+          }
           return `<span class="${cls} font-medium cursor-help" tabindex="0" data-tooltip="${escAttr(tip)}">${c.name}</span>`;
         });
 

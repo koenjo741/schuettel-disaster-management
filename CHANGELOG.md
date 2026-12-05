@@ -8,6 +8,17 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.4] – 2026-12-06
+
+### Changed
+- **Taktische Zufahrt**: Korridor-Reihenfolge an den realen Verkehrsfluss
+  angepasst (`Stadionbrücke · Schüttelstraße · Franzensbrücke · Praterstern`).
+- **Dark-Mode Tooltips**: Strikt 1-zeilig (`white-space: nowrap`) und
+  minimalistisches Format (`Frei (27 km/h)` / `Zähfließend (16 statt 27 km/h)` /
+  `Stau (11 statt 27 km/h)` / `Gesperrt`).
+
+---
+
 ## [1.18.3] – 2026-12-06
 
 ### Changed
