@@ -8,6 +8,23 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.0] – 2026-12-05
+
+### Added
+- **Taktische Zufahrt – Echtzeit-Verkehrsdichte (TomTom Traffic Flow)**:
+  - Fragt 4 strategische Zufahrtskorridore rund um Schüttelstraße 79 & 81 ab
+    (`Schüttelstr.`, `Stadionbr.`, `Franzensbr.`, `Prater`) über die TomTom
+    Traffic Flow API (`TOMTOM_API_KEY`).
+  - Berechnet einen Umgebungs-Verkehrsdichtewert (`0–100 %`) sowie
+    Grün/Gelb/Rot-Status pro Korridor (kombiniert mit den bisherigen
+    Wiener-Linien-Betriebsstörungen als Fallback und Sperr-Override).
+  - Dashboard-Kachel zeigt nun Verkehrsdichte (`% | Frei / Zähfließend / Stau`)
+    und farbige Korridor-Indikatoren mit Geschwindigkeits-Tooltip; Google-Maps-Link
+    direkt auf Schüttelstraße 79 zentriert.
+  - `TOMTOM_API_KEY`-Secret in `.github/workflows/update-data.yml` eingebunden.
+
+---
+
 ## [1.17.5] – 2026-12-05
 
 ### Fixed

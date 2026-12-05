@@ -186,7 +186,7 @@
           <div id="lastUpdate" class="text-[14px] text-slate-500 text-right hidden sm:block"></div>
           <div
             class="h-[22px] inline-flex items-center px-2 bg-slate-800 border border-slate-700 rounded text-[14px] font-mono text-slate-400">
-            v1.17.5</div>
+            v1.18.0</div>
           <button id="installBtn"
             class="hidden ml-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-lg shadow-cyan-900/20">
             <span>📲 App installieren</span>
@@ -302,6 +302,13 @@
       if (key === 'wind') {
         const humPart = hazard.humidity != null ? `${renderPipe()}${hazard.humidity}%` : '';
         return `${val} ${unit}${humPart}`;
+      }
+      if (key === 'traffic') {
+        if (hazard.densityPct != null) {
+          const statusLabel = hazard.level === 'red' ? 'Stau' : (hazard.level === 'yellow' ? 'Zähfließend' : 'Frei');
+          return `${hazard.densityPct}% ${renderPipe()}${statusLabel}`;
+        }
+        return hazard.message || 'Freie Zufahrt';
       }
 
       return `${val}${unit ? ' ' + unit : ''}`;
@@ -555,6 +562,22 @@
         if (hazard.pm10 != null) parts.push(`PM10: ${hazard.pm10} µg/m³`);
         if (hazard.pm25 != null) parts.push(`PM2.5: ${hazard.pm25} µg/m³`);
         if (parts.length) extraHtml = `<p class="text-xs text-slate-400 mt-1">${parts.join(' · ')}</p>`;
+      }
+      if (key === 'traffic' && hazard) {
+        const parts = [];
+        if (Array.isArray(hazard.corridors) && hazard.corridors.length > 0) {
+          const dotColor = { green: 'bg-emerald-400', yellow: 'bg-amber-400', red: 'bg-rose-500' };
+          const items = hazard.corridors.map(c => {
+            const cls = dotColor[c.level] || 'bg-slate-400';
+            const tip = c.closed ? 'Gesperrt' : `${c.currentSpeed}/${c.freeFlowSpeed} km/h (${c.congestionPct}% Dichte)`;
+            return `<span class="inline-flex items-center gap-1" title="${tip}"><span class="w-2 h-2 rounded-full ${cls} inline-block shrink-0"></span>${c.name}</span>`;
+          });
+          parts.push(`<div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-slate-300 mt-1.5">${items.join('')}</div>`);
+        }
+        if (hazard.wlDisruption) {
+          parts.push(`<p class="text-[11px] text-amber-300/90 mt-1 truncate" title="${hazard.wlDisruption}">⚠️ ${hazard.wlDisruption}</p>`);
+        }
+        if (parts.length) extraHtml = parts.join('');
       }
       if (key === 'earthquake' && hazard) {
         const parts = [];
@@ -814,7 +837,7 @@
         fire: 'NASA / GeoSphere', space: 'NOAA / SWPC', power: 'Wiener Netze',
         blackout: 'Netzfrequenzmessung.de',
         pressure: 'GeoSphere Österreich',
-        traffic: 'Wiener Linien & Google Maps',
+        traffic: 'TomTom & Google Maps',
         winter: 'GeoSphere', uwz: 'UWZ.at', thunderstorm: 'GeoSphere / ZAMG'
       };
 

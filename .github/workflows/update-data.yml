@@ -40,6 +40,8 @@ jobs:
           cp public/alert_status.json public/alert_status_old.json || echo "{}" > public/alert_status_old.json
 
       - name: Fetch alert data
+        env:
+          TOMTOM_API_KEY: ${{ secrets.TOMTOM_API_KEY }}
         run: node fetchData.js
 
       - name: Check for new alerts

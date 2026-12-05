@@ -925,10 +925,87 @@ async function fetchBlackoutStatus() {
     });
 }
 
-async function fetchTrafficStatus() {
+const TRAFFIC_CORRIDORS = [
+    { name: 'Schüttelstr.', lat: 48.2032, lon: 16.4018 },
+    { name: 'Stadionbr.', lat: 48.1984, lon: 16.4105 },
+    { name: 'Franzensbr.', lat: 48.2089, lon: 16.3944 },
+    { name: 'Prater', lat: 48.2136, lon: 16.4014 },
+];
+
+async function fetchTomTomTraffic() {
+    const apiKey = process.env.TOMTOM_API_KEY?.trim();
+    if (!apiKey) return null;
+
+    const results = await Promise.allSettled(
+        TRAFFIC_CORRIDORS.map(async (c) => {
+            const url = `https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json?point=${c.lat},${c.lon}&unit=KMPH&key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+            if (!res.ok) throw new Error(`TomTom HTTP ${res.status}`);
+            const json = await res.json();
+            const seg = json.flowSegmentData;
+            if (!seg || !Number.isFinite(seg.freeFlowSpeed) || seg.freeFlowSpeed <= 0) {
+                throw new Error('TomTom invalid flowSegmentData');
+            }
+            const ratio = seg.roadClosure
+                ? 0
+                : Math.max(0, Math.min(1, seg.currentSpeed / seg.freeFlowSpeed));
+            const congestionPct = Math.round((1 - ratio) * 100);
+            const level = seg.roadClosure || ratio < 0.45
+                ? 'red'
+                : (ratio < 0.75 ? 'yellow' : 'green');
+            return {
+                name: c.name,
+                currentSpeed: Math.round(seg.currentSpeed),
+                freeFlowSpeed: Math.round(seg.freeFlowSpeed),
+                congestionPct,
+                closed: Boolean(seg.roadClosure),
+                level,
+                ratio,
+            };
+        })
+    );
+
+    const corridors = results
+        .filter((r) => r.status === 'fulfilled')
+        .map((r) => r.value);
+
+    if (corridors.length === 0) {
+        const firstErr = results.find((r) => r.status === 'rejected')?.reason?.message ?? 'no data';
+        console.warn(`TomTom Traffic failed: ${firstErr}`);
+        return null;
+    }
+
+    const avgRatio = corridors.reduce((sum, c) => sum + c.ratio, 0) / corridors.length;
+    const densityPct = Math.round((1 - avgRatio) * 100);
+    const redCount = corridors.filter((c) => c.level === 'red').length;
+    const yellowCount = corridors.filter((c) => c.level === 'yellow').length;
+    const anyClosed = corridors.some((c) => c.closed);
+
+    let status = 1;
+    let label = 'Frei';
+    if (anyClosed || redCount >= 2 || avgRatio < 0.50) {
+        status = 3;
+        label = anyClosed ? 'Sperre' : 'Stau';
+    } else if (redCount >= 1 || yellowCount >= 2 || avgRatio < 0.75) {
+        status = 2;
+        label = 'Zähfließend';
+    }
+
+    return {
+        status,
+        densityPct,
+        label,
+        corridors: corridors.map(({ ratio, ...rest }) => rest),
+    };
+}
+
+async function fetchWienerLinienTraffic() {
     return withRetry(async () => {
         const url = 'https://www.wienerlinien.at/ogd_realtime/trafficInfoList';
-        const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const res = await fetch(url, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(8000),
+        });
         if (!res.ok) throw new Error(`WL Traffic check failed: ${res.status}`);
 
         const json = await res.json();
@@ -936,48 +1013,75 @@ async function fetchTrafficStatus() {
 
         // Logical proxy: Line 80A, 1, 77A disruptions in 1020/Schüttelstraße area
         const relevantLines = ['80A', '1', '77A'];
-        const areaKeywords = ['Schüttelstraße', 'Stadionbrücke', 'Prater', 'Ausstellungsstraße', 'Engerthstraße'];
+        const areaKeywords = ['Schüttelstraße', 'Stadionbrücke', 'Franzensbrücke', 'Prater', 'Ausstellungsstraße', 'Engerthstraße'];
 
-        const disruptions = trafficInfos.filter(info => {
+        const localDisruptions = [];
+        const lineDisruptions = [];
+        for (const info of trafficInfos) {
             const text = JSON.stringify(info).toLowerCase();
             const lines = info.relatedLines ?? [];
-            const hasLine = lines.some(l => relevantLines.includes(l));
             const hasArea = areaKeywords.some(kw => text.includes(kw.toLowerCase()));
-            return hasLine || hasArea;
-        });
-
-        let status = 1;
-        let message = 'Freie Zufahrt';
-
-        if (disruptions.length > 0) {
-            // Sort by severity: Sperre > Bauarbeiten
-            const critical = disruptions.find(d =>
-                d.title.toLowerCase().includes('sperre') ||
-                d.description.toLowerCase().includes('gesperrt')
-            );
-
-            if (critical) {
-                status = 3;
-                message = critical.title;
-            } else {
-                status = 2;
-                message = disruptions[0].title;
-            }
+            const hasLine = lines.some(l => relevantLines.includes(l));
+            if (hasArea) localDisruptions.push(info);
+            else if (hasLine) lineDisruptions.push(info);
         }
 
-        return {
-            status,
-            value: status,
-            unit: 'Status',
-            message,
-            source: 'Wiener Linien & Google',
-            sourceUrl: 'https://www.google.com/maps/@48.2092,16.4050,15z/data=!5m1!1e1', // Traffic layer
-            extraLinks: [
-                { name: 'WL Betriebsinfo', url: 'https://www.wienerlinien.at/betriebsinfo' },
-                { name: 'Baustellen Wien', url: 'https://www.wien.gv.at/verkehr/baustellen/' }
-            ]
+        const classify = (list) => {
+            if (!list.length) return { status: 1, message: 'Freie Zufahrt', disruption: null };
+            const critical = list.find(d =>
+                (d.title || '').toLowerCase().includes('sperre') ||
+                (d.description || '').toLowerCase().includes('gesperrt')
+            );
+            if (critical) return { status: 3, message: critical.title, disruption: critical.title };
+            return { status: 2, message: list[0].title, disruption: list[0].title };
         };
-    });
+
+        const local = classify(localDisruptions);
+        const fallback = classify([...localDisruptions, ...lineDisruptions]);
+        return { ...fallback, localStatus: local.status, localDisruption: local.disruption };
+    }, 2, 1000);
+}
+
+async function fetchTrafficStatus() {
+    const [tomtomRes, wlRes] = await Promise.allSettled([
+        fetchTomTomTraffic(),
+        fetchWienerLinienTraffic(),
+    ]);
+
+    const tomtom = tomtomRes.status === 'fulfilled' ? tomtomRes.value : null;
+    const wl = wlRes.status === 'fulfilled' ? wlRes.value : null;
+
+    if (!tomtom && !wl) {
+        throw new Error(wlRes.reason?.message || 'All traffic data sources failed');
+    }
+
+    // When TomTom live flow is available, only local Schüttelstraße-area WL disruptions override status
+    const wlEffectiveStatus = tomtom ? (wl?.localStatus ?? 1) : (wl?.status ?? 1);
+    const wlDisruption = tomtom ? (wl?.localDisruption ?? null) : (wl?.disruption ?? null);
+    const status = Math.max(tomtom?.status ?? 1, wlEffectiveStatus);
+    const message = wlDisruption
+        ? wlDisruption
+        : (tomtom ? tomtom.label : (wl?.message ?? 'Freie Zufahrt'));
+
+    const source = tomtom && wl
+        ? 'TomTom Traffic & Wiener Linien'
+        : (tomtom ? 'TomTom Traffic Flow' : 'Wiener Linien & Google');
+
+    return {
+        status,
+        value: tomtom ? tomtom.densityPct : status,
+        unit: tomtom ? '%' : 'Status',
+        densityPct: tomtom?.densityPct ?? null,
+        corridors: tomtom?.corridors ?? null,
+        wlDisruption,
+        message,
+        source,
+        sourceUrl: 'https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1', // Traffic layer Schüttelstraße 79
+        extraLinks: [
+            { name: 'WL Betriebsinfo', url: 'https://www.wienerlinien.at/betriebsinfo' },
+            { name: 'Baustellen Wien', url: 'https://www.wien.gv.at/verkehr/baustellen/' }
+        ]
+    };
 }
 
 /**
@@ -1769,11 +1873,14 @@ export async function fetchAlertData() {
                 },
                 traffic: {
                     level: trafficLevel,
-                    value: trafficData?.status ?? 1,
-                    unit: 'Status',
+                    value: trafficData?.value ?? trafficData?.status ?? 1,
+                    unit: trafficData?.unit ?? 'Status',
+                    densityPct: trafficData?.densityPct ?? null,
+                    corridors: trafficData?.corridors ?? null,
+                    wlDisruption: trafficData?.wlDisruption ?? null,
                     message: trafficData?.message ?? 'Unbekannt',
                     source: trafficData?.source ?? 'Offline',
-                    sourceUrl: trafficData?.sourceUrl ?? 'https://www.google.com/maps/@48.2092,16.4050,15z/data=!5m1!1e1',
+                    sourceUrl: trafficData?.sourceUrl ?? 'https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1',
                     extraLinks: trafficData?.extraLinks ?? []
                 },
                 winter: {
