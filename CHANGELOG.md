@@ -8,6 +8,19 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.1] – 2026-12-06
+
+### Changed
+- **Taktische Zufahrt**: Alle 4 Korridor-Indikatoren (`Schüttelstr.`,
+  `Stadionbr.`, `Franzensbr.`, `Prater`) werden nun immer standardmäßig mit
+  ihrer jeweiligen Ampelfarbe (Grün/Gelb/Rot) angezeigt – auch vor dem ersten
+  Live-Abruf.
+- **Dark-Mode Tooltips**: Website-weites, halbtransparentes Glassmorphism-Tooltip
+  (`#app-tooltip`) für alle `[data-tooltip]`- und `[title]`-Elemente eingeführt
+  (ersetzt native Browser-Tooltips).
+
+---
+
 ## [1.18.0] – 2026-12-05
 
 ### Added

@@ -130,6 +130,33 @@
       animation: fadeIn .45s ease both;
     }
 
+    #app-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      max-width: 260px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      color: #f1f5f9;
+      font-size: 11.5px;
+      line-height: 1.35;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      will-change: opacity, transform;
+    }
+
+    #app-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
     .fade-in-2 {
       animation: fadeIn .45s .12s ease both;
     }
@@ -186,7 +213,7 @@
           <div id="lastUpdate" class="text-[14px] text-slate-500 text-right hidden sm:block"></div>
           <div
             class="h-[22px] inline-flex items-center px-2 bg-slate-800 border border-slate-700 rounded text-[14px] font-mono text-slate-400">
-            v1.18.0</div>
+            v1.18.1</div>
           <button id="installBtn"
             class="hidden ml-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-lg shadow-cyan-900/20">
             <span>📲 App installieren</span>
@@ -564,20 +591,36 @@
         if (parts.length) extraHtml = `<p class="text-xs text-slate-400 mt-1">${parts.join(' · ')}</p>`;
       }
       if (key === 'traffic' && hazard) {
-        const parts = [];
-        if (Array.isArray(hazard.corridors) && hazard.corridors.length > 0) {
-          const dotColor = { green: 'bg-emerald-400', yellow: 'bg-amber-400', red: 'bg-rose-500' };
-          const items = hazard.corridors.map(c => {
-            const cls = dotColor[c.level] || 'bg-slate-400';
-            const tip = c.closed ? 'Gesperrt' : `${c.currentSpeed}/${c.freeFlowSpeed} km/h (${c.congestionPct}% Dichte)`;
-            return `<span class="inline-flex items-center gap-1" title="${tip}"><span class="w-2 h-2 rounded-full ${cls} inline-block shrink-0"></span>${c.name}</span>`;
-          });
-          parts.push(`<div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-slate-300 mt-1.5">${items.join('')}</div>`);
-        }
+        const escAttr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const defaultLevel = (hazard.level === 'red' || hazard.level === 'yellow') ? hazard.level : 'green';
+        const corridors = (Array.isArray(hazard.corridors) && hazard.corridors.length > 0)
+          ? hazard.corridors
+          : ['Schüttelstr.', 'Stadionbr.', 'Franzensbr.', 'Prater'].map(name => ({
+              name,
+              level: defaultLevel,
+              fallback: true
+            }));
+
+        const dotStyle = {
+          green: 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]',
+          yellow: 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.7)]',
+          red: 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.75)]'
+        };
+        const items = corridors.map(c => {
+          const cls = dotStyle[c.level] || dotStyle.green;
+          const tip = c.fallback
+            ? `${c.name}: ${hazard.message || 'Freie Zufahrt'}`
+            : (c.closed ? `${c.name}: Gesperrt` : `${c.name}: ${c.currentSpeed} / ${c.freeFlowSpeed} km/h · ${c.congestionPct} % Dichte`);
+          return `<span class="inline-flex items-center gap-1 cursor-help" tabindex="0" data-tooltip="${escAttr(tip)}"><span class="w-2 h-2 rounded-full ${cls} inline-block shrink-0"></span>${c.name}</span>`;
+        });
+
+        const parts = [
+          `<div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-slate-300 mt-1.5">${items.join('')}</div>`
+        ];
         if (hazard.wlDisruption) {
-          parts.push(`<p class="text-[11px] text-amber-300/90 mt-1 truncate" title="${hazard.wlDisruption}">⚠️ ${hazard.wlDisruption}</p>`);
+          parts.push(`<p class="text-[11px] text-amber-300/90 mt-1 truncate cursor-help" data-tooltip="${escAttr(hazard.wlDisruption)}">⚠️ ${hazard.wlDisruption}</p>`);
         }
-        if (parts.length) extraHtml = parts.join('');
+        extraHtml = parts.join('');
       }
       if (key === 'earthquake' && hazard) {
         const parts = [];
@@ -1191,6 +1234,76 @@
         if (lbl) lbl.style.display = '';
       }
     });
+    // Global semi-transparent dark-mode tooltip for [data-tooltip] and [title]
+    (() => {
+      const tipEl = document.createElement('div');
+      tipEl.id = 'app-tooltip';
+      tipEl.setAttribute('role', 'tooltip');
+      document.body.appendChild(tipEl);
+
+      let activeTarget = null;
+
+      function getTooltipTarget(node) {
+        if (!node || typeof node.closest !== 'function') return null;
+        return node.closest('[data-tooltip], [title]');
+      }
+
+      function positionTooltip(target) {
+        const rect = target.getBoundingClientRect();
+        const pad = 10;
+        const gap = 8;
+        const tw = tipEl.offsetWidth;
+        const th = tipEl.offsetHeight;
+
+        let left = rect.left + (rect.width - tw) / 2;
+        left = Math.max(pad, Math.min(window.innerWidth - tw - pad, left));
+
+        let top = rect.top - th - gap;
+        if (top < pad) {
+          top = rect.bottom + gap;
+        }
+        tipEl.style.left = `${Math.round(left)}px`;
+        tipEl.style.top = `${Math.round(top)}px`;
+      }
+
+      function showTooltip(target) {
+        if (target.hasAttribute('title')) {
+          const nativeTitle = target.getAttribute('title');
+          if (nativeTitle) target.setAttribute('data-tooltip', nativeTitle);
+          target.removeAttribute('title');
+        }
+        const text = target.getAttribute('data-tooltip');
+        if (!text) return;
+        activeTarget = target;
+        tipEl.textContent = text;
+        tipEl.classList.add('visible');
+        positionTooltip(target);
+      }
+
+      function hideTooltip() {
+        activeTarget = null;
+        tipEl.classList.remove('visible');
+      }
+
+      document.addEventListener('mouseover', (e) => {
+        const target = getTooltipTarget(e.target);
+        if (target) showTooltip(target);
+      });
+      document.addEventListener('mouseout', (e) => {
+        if (!activeTarget) return;
+        const next = getTooltipTarget(e.relatedTarget);
+        if (next !== activeTarget) hideTooltip();
+      });
+      document.addEventListener('focusin', (e) => {
+        const target = getTooltipTarget(e.target);
+        if (target) showTooltip(target);
+      });
+      document.addEventListener('focusout', () => hideTooltip());
+      window.addEventListener('scroll', hideTooltip, true);
+      window.addEventListener('resize', () => {
+        if (activeTarget) positionTooltip(activeTarget);
+      });
+    })();
   </script>
 </body>
 
