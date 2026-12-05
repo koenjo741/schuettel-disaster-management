@@ -933,18 +933,18 @@ const TRAFFIC_CORRIDORS = [
 ];
 
 async function fetchTomTomTraffic() {
-    const apiKey = process.env.TOMTOM_API_KEY?.trim();
-    if (!apiKey) return null;
+    const apiKey = (globalThis.Netlify?.env?.get?.('TOMTOM_API_KEY') ?? process.env.TOMTOM_API_KEY)?.trim();
+    if (!apiKey) return { ok: false, reason: 'no_key' };
 
     const results = await Promise.allSettled(
         TRAFFIC_CORRIDORS.map(async (c) => {
             const url = `https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json?point=${c.lat},${c.lon}&unit=KMPH&key=${encodeURIComponent(apiKey)}`;
             const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-            if (!res.ok) throw new Error(`TomTom HTTP ${res.status}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const json = await res.json();
             const seg = json.flowSegmentData;
             if (!seg || !Number.isFinite(seg.freeFlowSpeed) || seg.freeFlowSpeed <= 0) {
-                throw new Error('TomTom invalid flowSegmentData');
+                throw new Error('invalid flowSegmentData');
             }
             const ratio = seg.roadClosure
                 ? 0
@@ -970,9 +970,9 @@ async function fetchTomTomTraffic() {
         .map((r) => r.value);
 
     if (corridors.length === 0) {
-        const firstErr = results.find((r) => r.status === 'rejected')?.reason?.message ?? 'no data';
+        const firstErr = results.find((r) => r.status === 'rejected')?.reason?.message ?? 'no_data';
         console.warn(`TomTom Traffic failed: ${firstErr}`);
-        return null;
+        return { ok: false, reason: firstErr };
     }
 
     const avgRatio = corridors.reduce((sum, c) => sum + c.ratio, 0) / corridors.length;
@@ -992,6 +992,8 @@ async function fetchTomTomTraffic() {
     }
 
     return {
+        ok: true,
+        reason: 'ok',
         status,
         densityPct,
         label,
@@ -1009,16 +1011,19 @@ async function fetchWienerLinienTraffic() {
         if (!res.ok) throw new Error(`WL Traffic check failed: ${res.status}`);
 
         const json = await res.json();
-        const trafficInfos = json.data?.trafficInfos ?? [];
+        // Exclude category 1 ("aufzugsinfo" / elevator outages inside stations)
+        const trafficInfos = (json.data?.trafficInfos ?? []).filter(
+            (info) => info.refTrafficInfoCategoryId !== 1
+        );
 
-        // Logical proxy: Line 80A, 1, 77A disruptions in 1020/Schüttelstraße area
+        // Local surface lines & specific street keywords around Schüttelstraße 79/81
         const relevantLines = ['80A', '1', '77A'];
-        const areaKeywords = ['Schüttelstraße', 'Stadionbrücke', 'Franzensbrücke', 'Prater', 'Ausstellungsstraße', 'Engerthstraße'];
+        const areaKeywords = ['Schüttelstraße', 'Stadionbrücke', 'Franzensbrücke', 'Ausstellungsstraße', 'Engerthstraße', 'Laufbergergasse', 'Weißgerberlände'];
 
         const localDisruptions = [];
         const lineDisruptions = [];
         for (const info of trafficInfos) {
-            const text = JSON.stringify(info).toLowerCase();
+            const text = `${info.title || ''} ${info.description || ''}`.toLowerCase();
             const lines = info.relatedLines ?? [];
             const hasArea = areaKeywords.some(kw => text.includes(kw.toLowerCase()));
             const hasLine = lines.some(l => relevantLines.includes(l));
@@ -1027,18 +1032,31 @@ async function fetchWienerLinienTraffic() {
         }
 
         const classify = (list) => {
-            if (!list.length) return { status: 1, message: 'Freie Zufahrt', disruption: null };
+            if (!list.length) return { status: 1, message: 'Freie Zufahrt', disruption: null, detail: null };
             const critical = list.find(d =>
                 (d.title || '').toLowerCase().includes('sperre') ||
                 (d.description || '').toLowerCase().includes('gesperrt')
             );
-            if (critical) return { status: 3, message: critical.title, disruption: critical.title };
-            return { status: 2, message: list[0].title, disruption: list[0].title };
+            const target = critical || list[0];
+            const detail = target.description
+                ? `${target.title}: ${target.description}`
+                : target.title;
+            return {
+                status: critical ? 3 : 2,
+                message: target.title,
+                disruption: target.title,
+                detail,
+            };
         };
 
         const local = classify(localDisruptions);
         const fallback = classify([...localDisruptions, ...lineDisruptions]);
-        return { ...fallback, localStatus: local.status, localDisruption: local.disruption };
+        return {
+            ...fallback,
+            localStatus: local.status,
+            localDisruption: local.disruption,
+            localDetail: local.detail,
+        };
     }, 2, 1000);
 }
 
@@ -1048,16 +1066,18 @@ async function fetchTrafficStatus() {
         fetchWienerLinienTraffic(),
     ]);
 
-    const tomtom = tomtomRes.status === 'fulfilled' ? tomtomRes.value : null;
+    const tomtomRaw = tomtomRes.status === 'fulfilled' ? tomtomRes.value : { ok: false, reason: 'error' };
+    const tomtom = tomtomRaw?.ok ? tomtomRaw : null;
     const wl = wlRes.status === 'fulfilled' ? wlRes.value : null;
 
     if (!tomtom && !wl) {
         throw new Error(wlRes.reason?.message || 'All traffic data sources failed');
     }
 
-    // When TomTom live flow is available, only local Schüttelstraße-area WL disruptions override status
+    // Only local Schüttelstraße-area WL disruptions override status when TomTom is active
     const wlEffectiveStatus = tomtom ? (wl?.localStatus ?? 1) : (wl?.status ?? 1);
     const wlDisruption = tomtom ? (wl?.localDisruption ?? null) : (wl?.disruption ?? null);
+    const wlDisruptionDetail = tomtom ? (wl?.localDetail ?? null) : (wl?.detail ?? null);
     const status = Math.max(tomtom?.status ?? 1, wlEffectiveStatus);
     const message = wlDisruption
         ? wlDisruption
@@ -1073,7 +1093,9 @@ async function fetchTrafficStatus() {
         unit: tomtom ? '%' : 'Status',
         densityPct: tomtom?.densityPct ?? null,
         corridors: tomtom?.corridors ?? null,
+        tomtomStatus: tomtomRaw?.reason ?? 'unknown',
         wlDisruption,
+        wlDisruptionDetail,
         message,
         source,
         sourceUrl: 'https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1', // Traffic layer Schüttelstraße 79
@@ -1877,7 +1899,9 @@ export async function fetchAlertData() {
                     unit: trafficData?.unit ?? 'Status',
                     densityPct: trafficData?.densityPct ?? null,
                     corridors: trafficData?.corridors ?? null,
+                    tomtomStatus: trafficData?.tomtomStatus ?? null,
                     wlDisruption: trafficData?.wlDisruption ?? null,
+                    wlDisruptionDetail: trafficData?.wlDisruptionDetail ?? null,
                     message: trafficData?.message ?? 'Unbekannt',
                     source: trafficData?.source ?? 'Offline',
                     sourceUrl: trafficData?.sourceUrl ?? 'https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1',

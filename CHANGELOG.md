@@ -8,6 +8,21 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.2] – 2026-12-06
+
+### Fixed
+- **Taktische Zufahrt (Wiener Linien & TomTom)**:
+  - Aufzugsstörungen (`refTrafficInfoCategoryId === 1`, z. B. „Praterstern“)
+    sowie generische Umleitungshinweise („Praterstern S U“) werden herausgefiltert,
+    sodass nur echte lokale Straßen-/Oberflächenstörungen im Bereich Schüttelstraße
+    angezeigt werden.
+  - Vollständige Störungsbeschreibung (`wlDisruptionDetail`) im Dark-Mode-Tooltip
+    hinterlegt statt nur dem Stationsnamen.
+  - `TOMTOM_API_KEY` wird zusätzlich über `Netlify.env.get()` gelesen und liefert
+    einen anonymisierten `tomtomStatus`-Diagnosewert.
+
+---
+
 ## [1.18.1] – 2026-12-06
 
 ### Changed

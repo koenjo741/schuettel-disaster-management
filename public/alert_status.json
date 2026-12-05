@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-05T22:57:39.113Z",
+  "fetchedAt": "2026-12-05T23:03:45.141Z",
   "overall": "yellow",
   "dataSource": "GeoSphere Austria + danubealert.com + Strahlenschutz.gv.at + Wien.gv.at Luftgütebericht + ZAMG/EMSC Erdbebendienst + AT-Alert + WHO DON + NASA FIRMS + Netzfrequenz.info + IQAir",
   "location": {
@@ -10,11 +10,10 @@
   "hazards": {
     "heat": {
       "level": "green",
-      "value": -1.57,
+      "value": -1.6,
       "unit": "°C",
       "uvi": 0,
       "tempHistory": [
-        1,
         1,
         0.9,
         0.8,
@@ -156,11 +155,13 @@
         -0.8,
         -0.8,
         -0.8,
+        -0.7,
         -0.7
       ],
       "uvHistory": [
         0.3,
         0.2,
+        0,
         0,
         0,
         0,
@@ -188,11 +189,10 @@
     },
     "wind": {
       "level": "green",
-      "value": 9,
+      "value": 8,
       "unit": "km/h",
-      "humidity": 89.58,
+      "humidity": 90.68,
       "windHistory": [
-        13,
         10,
         9,
         9,
@@ -334,7 +334,8 @@
         5,
         6,
         7,
-        8
+        8,
+        6
       ],
       "humHistory": [
         80,
@@ -358,7 +359,6 @@
         80,
         80,
         80,
-        80,
         79,
         79,
         79,
@@ -479,7 +479,8 @@
         85,
         84,
         85,
-        85
+        85,
+        84
       ],
       "thresholds": {
         "yellow": 60,
@@ -536,7 +537,6 @@
       "station": "AT2009 Wien - Atomreaktor",
       "measuredAt": "22:00",
       "history": [
-        85,
         84,
         84,
         85,
@@ -563,7 +563,7 @@
       "source": "EURDEP/REMAP",
       "unavailable": false,
       "unavailableReason": null,
-      "sourceUrl": "https://remap.jrc.ec.europa.eu/TimeSeriesStandAlone.aspx?stationCode=AT2009&latitude=48.2&longitude=16.41&startDate=20261128225700&endDate=20261205225700",
+      "sourceUrl": "https://remap.jrc.ec.europa.eu/TimeSeriesStandAlone.aspx?stationCode=AT2009&latitude=48.2&longitude=16.41&startDate=20261128230300&endDate=20261205230300",
       "remoteWarning": null,
       "maxNearbyValue": 192,
       "extraLinks": [
@@ -575,7 +575,7 @@
     },
     "airQuality": {
       "level": "green",
-      "value": 84,
+      "value": 83,
       "unit": "AQI",
       "thresholds": {
         "yellow": 51,
@@ -584,7 +584,7 @@
       "pm10": 18,
       "pm25": 16,
       "luftIndex": 1,
-      "aqi": 84,
+      "aqi": 83,
       "mainPollutant": "PM2.5/PM10",
       "description": "Moderat",
       "source": "Open-Meteo (US AQI)",
@@ -620,10 +620,10 @@
       "sourceUrl": "https://www.emsc-csem.org/Earthquake_information/"
     },
     "atAlert": {
-      "level": "yellow",
-      "value": 1,
+      "level": "green",
+      "value": 0,
       "unit": "Warnungen",
-      "title": "Aktive Warnung",
+      "title": "Keine Unwetterwarnungen",
       "description": null,
       "alertLevel": null,
       "expires": null,
@@ -636,12 +636,7 @@
       "alerts": [],
       "source": "AT-Alert + GeoSphere Warn-API",
       "sourceUrl": "https://warnungen.at-alert.at/de",
-      "extraLinks": [
-        {
-          "name": "GeoSphere Warnkarte",
-          "url": "https://warnungen.zamg.at/"
-        }
-      ]
+      "extraLinks": []
     },
     "pandemic": {
       "level": "yellow",
@@ -655,7 +650,7 @@
           "url": "https://viro.meduniwien.ac.at/forschung/virus-epidemiologie-2/ueberwachung-der-zirkulation-respiratorischer-viren-in-oesterreich/influenza-diagnostisches-influenza-netzwerk-oesterreich-dinoe/"
         }
       ],
-      "date": "2026-12-05T22:57:39.286Z",
+      "date": "2026-12-05T23:03:45.298Z",
       "source": "WHO DON + MedUni Wien Map",
       "sourceUrl": "https://viro.meduniwien.ac.at/forschung/virus-epidemiologie-2/ueberwachung-der-zirkulation-respiratorischer-viren-in-oesterreich/influenza-diagnostisches-influenza-netzwerk-oesterreich-dinoe/"
     },
@@ -717,7 +712,7 @@
       "forecast": {
         "latitude": 48.217415,
         "longitude": 16.3985,
-        "generationtime_ms": 0.569462776184082,
+        "generationtime_ms": 0.7673501968383789,
         "utc_offset_seconds": 3600,
         "timezone": "Europe/Berlin",
         "timezone_abbreviation": "GMT+1",
@@ -730,30 +725,6 @@
         },
         "hourly": {
           "time": [
-            "2026-12-05T00:00",
-            "2026-12-05T01:00",
-            "2026-12-05T02:00",
-            "2026-12-05T03:00",
-            "2026-12-05T04:00",
-            "2026-12-05T05:00",
-            "2026-12-05T06:00",
-            "2026-12-05T07:00",
-            "2026-12-05T08:00",
-            "2026-12-05T09:00",
-            "2026-12-05T10:00",
-            "2026-12-05T11:00",
-            "2026-12-05T12:00",
-            "2026-12-05T13:00",
-            "2026-12-05T14:00",
-            "2026-12-05T15:00",
-            "2026-12-05T16:00",
-            "2026-12-05T17:00",
-            "2026-12-05T18:00",
-            "2026-12-05T19:00",
-            "2026-12-05T20:00",
-            "2026-12-05T21:00",
-            "2026-12-05T22:00",
-            "2026-12-05T23:00",
             "2026-12-06T00:00",
             "2026-12-06T01:00",
             "2026-12-06T02:00",
@@ -897,33 +868,33 @@
             "2026-12-11T20:00",
             "2026-12-11T21:00",
             "2026-12-11T22:00",
-            "2026-12-11T23:00"
+            "2026-12-11T23:00",
+            "2026-12-12T00:00",
+            "2026-12-12T01:00",
+            "2026-12-12T02:00",
+            "2026-12-12T03:00",
+            "2026-12-12T04:00",
+            "2026-12-12T05:00",
+            "2026-12-12T06:00",
+            "2026-12-12T07:00",
+            "2026-12-12T08:00",
+            "2026-12-12T09:00",
+            "2026-12-12T10:00",
+            "2026-12-12T11:00",
+            "2026-12-12T12:00",
+            "2026-12-12T13:00",
+            "2026-12-12T14:00",
+            "2026-12-12T15:00",
+            "2026-12-12T16:00",
+            "2026-12-12T17:00",
+            "2026-12-12T18:00",
+            "2026-12-12T19:00",
+            "2026-12-12T20:00",
+            "2026-12-12T21:00",
+            "2026-12-12T22:00",
+            "2026-12-12T23:00"
           ],
           "temperature_2m": [
-            0,
-            -0.1,
-            -0.2,
-            -0.4,
-            -0.8,
-            -1.4,
-            -1.6,
-            -2,
-            -1.8,
-            -1.7,
-            -1.7,
-            -1.4,
-            -1.4,
-            -1.4,
-            -1.5,
-            -1.5,
-            -1.5,
-            -1.4,
-            -1.3,
-            -1.2,
-            -1,
-            -1,
-            -0.9,
-            -1,
             -0.9,
             -0.9,
             -0.8,
@@ -1067,33 +1038,33 @@
             1.1,
             0.9,
             0.7,
-            0.5
+            0.5,
+            0.4,
+            0.3,
+            0,
+            -0.2,
+            -0.4,
+            -0.5,
+            -0.5,
+            -0.5,
+            -0.5,
+            -0.3,
+            -0.2,
+            0,
+            0.3,
+            0.4,
+            0.4,
+            0.2,
+            0.1,
+            -0.1,
+            -0.3,
+            -0.4,
+            -0.5,
+            -0.6,
+            -0.7,
+            -0.9
           ],
           "precipitation_probability": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
             0,
             0,
             0,
@@ -1237,33 +1208,33 @@
             37,
             34,
             30,
-            27
+            27,
+            25,
+            23,
+            21,
+            20,
+            19,
+            18,
+            18,
+            17,
+            17,
+            17,
+            16,
+            16,
+            15,
+            15,
+            14,
+            14,
+            13,
+            13,
+            12,
+            12,
+            12,
+            11,
+            11,
+            11
           ],
           "wind_speed_10m": [
-            6.4,
-            5.9,
-            6.2,
-            8.2,
-            9.5,
-            9.6,
-            10.2,
-            10.4,
-            9.7,
-            9.7,
-            10.5,
-            9.8,
-            9,
-            8.4,
-            9.1,
-            8.8,
-            7.9,
-            6.5,
-            5.6,
-            5.5,
-            5.9,
-            5,
-            4.6,
-            4.2,
             4.6,
             5,
             4.7,
@@ -1407,7 +1378,31 @@
             23.3,
             24.2,
             24.4,
-            22.4
+            22.4,
+            20.1,
+            19.4,
+            20.2,
+            22.4,
+            23.8,
+            23,
+            21.4,
+            20.6,
+            21.8,
+            23.9,
+            25.3,
+            24.7,
+            23.9,
+            23.1,
+            23,
+            23.3,
+            23,
+            22.2,
+            21.1,
+            20.7,
+            21.6,
+            23.5,
+            24.8,
+            25.2
           ]
         },
         "daily_units": {
@@ -1421,67 +1416,67 @@
         },
         "daily": {
           "time": [
-            "2026-12-05",
             "2026-12-06",
             "2026-12-07",
             "2026-12-08",
             "2026-12-09",
             "2026-12-10",
-            "2026-12-11"
+            "2026-12-11",
+            "2026-12-12"
           ],
           "weather_code": [
-            3,
             71,
             3,
             61,
             61,
             61,
-            85
+            85,
+            3
           ],
           "temperature_2m_max": [
-            0,
             0.1,
             1,
             3.1,
             4.5,
             6.7,
-            6.8
+            6.8,
+            0.4
           ],
           "temperature_2m_min": [
-            -2,
             -0.9,
             -1.3,
             0,
             3.1,
             3.7,
-            0.4
+            0.4,
+            -1.1
           ],
           "precipitation_probability_max": [
-            0,
             0,
             0,
             63,
             80,
             61,
-            56
+            56,
+            25
           ],
           "precipitation_sum": [
-            0,
             0,
             0,
             6.6,
             14.2,
             1.05,
-            9.2
+            9.2,
+            0.3
           ],
           "wind_speed_10m_max": [
-            10.5,
             5,
             8.9,
             29.9,
             26.6,
             21.6,
-            29.5
+            29.5,
+            25.3
           ]
         }
       },
@@ -1490,11 +1485,10 @@
     },
     "pressure": {
       "level": "green",
-      "value": 1017,
+      "value": 1017.1,
       "unit": "hPa",
       "trend": "↑",
       "history": [
-        1015.8,
         1015.7,
         1015.7,
         1015.7,
@@ -1636,9 +1630,10 @@
         1017,
         1017,
         1017,
-        1017
+        1017,
+        1017.1
       ],
-      "humidity": 89.58,
+      "humidity": 90.68,
       "humHistory": [
         80,
         80,
@@ -1661,7 +1656,6 @@
         80,
         80,
         80,
-        80,
         79,
         79,
         79,
@@ -1782,14 +1776,15 @@
         85,
         84,
         85,
-        85
+        85,
+        84
       ],
       "source": "GeoSphere Österreich",
       "sourceUrl": "https://www.geosphere.at/"
     },
     "blackout": {
       "level": "green",
-      "value": 50.036,
+      "value": 50.018,
       "unit": "Hz",
       "thresholds": {
         "yellow": "±100mHz",
@@ -1814,7 +1809,8 @@
         50.018,
         49.983,
         50.012,
-        50.036
+        50.036,
+        50.018
       ],
       "source": "Netzfrequenzmessung.de",
       "sourceUrl": "https://netzfrequenzmessung.de/"
@@ -1825,8 +1821,10 @@
       "unit": "Status",
       "densityPct": null,
       "corridors": null,
-      "wlDisruption": "Praterstern",
-      "message": "Praterstern",
+      "tomtomStatus": "no_key",
+      "wlDisruption": "Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.",
+      "wlDisruptionDetail": "Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.: Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.",
+      "message": "Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.",
       "source": "Wiener Linien & Google",
       "sourceUrl": "https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1",
       "extraLinks": [
@@ -1853,25 +1851,13 @@
       "sourceUrl": "https://www.geosphere.at/"
     },
     "uwz": {
-      "level": "yellow",
-      "value": "Es ist mit erhöhter Kältebelastung zu rechnen.",
+      "level": "green",
+      "value": "Keine Warnung",
       "district": "Keine Warnung",
       "city": "Keine Warnung",
-      "geoWarnings": [
-        {
-          "id": 20,
-          "typeId": 7,
-          "levelId": 1,
-          "text": "Es ist mit erhöhter Kältebelastung zu rechnen.",
-          "begin": "05.12.2026 00:00",
-          "end": "05.12.2026 23:59",
-          "auswirkungen": null,
-          "empfehlungen": null,
-          "meteotext": null
-        }
-      ],
+      "geoWarnings": [],
       "geoLocation": "Wien-Leopoldstadt",
-      "warningCount": 1,
+      "warningCount": 0,
       "source": "GeoSphere Austria Warn API",
       "sourceUrl": "https://warnungen.zamg.at/",
       "extraLinks": [
