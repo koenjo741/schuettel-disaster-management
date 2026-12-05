@@ -54,7 +54,7 @@ async function runHealthCheck() {
     // Static API endpoints check
     const apiEndpoints = [
         { name: 'GeoSphere API', url: 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km/metadata' },
-        { name: 'DanubeAlert Pegel', url: 'https://danubealert.com/at/history/schwedenbrucke' },
+        { name: 'DanubeAlert Pegel', url: 'https://danubealert.com/at/history/schwedenbruecke' },
         { name: 'Strahlenschutz IMIS', url: 'https://mb.strahlenschutz.gv.at/station/AT2002' },
         { name: 'Wien Luftgüte', url: 'https://www.wien.gv.at/ma22-lgb/tb/tb-aktuell.htm' },
         { name: 'AT-Alert API', url: 'https://warnungen.at-alert.at/api/filteredAlerts' },
@@ -66,7 +66,8 @@ async function runHealthCheck() {
         { name: 'GeoSphere SNOWGRID API', url: 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical/snowgrid_cl-v2-1d-1km/metadata' },
         { name: 'UWZ (A-Gesamt)', url: 'https://uwz.at/' },
         { name: 'UWZ (Wien-Detail)', url: 'https://uwz.at/de/s/wien' },
-        { name: 'GeoSphere Thunderstorm API', url: 'https://warnungen.zamg.at/wsapp/api/getGewitterAuto' }
+        { name: 'GeoSphere Thunderstorm API', url: 'https://warnungen.zamg.at/wsapp/api/getGewitterAuto' },
+        { name: 'GeoSphere Earthquake FDSN API', url: 'https://geoweb.geosphere.at/fdsnws/event/1/version' }
     ];
 
     for (const endpoint of apiEndpoints) {

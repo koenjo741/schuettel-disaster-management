@@ -10,7 +10,7 @@ if (!GITHUB_TOKEN) {
 // Target hazards URLs list extracted from checkLinks.js and fetchData.js
 const currentUrls = [
     { name: 'GeoSphere API (WeatherData)', url: 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical/inca-v1-1h-1km/metadata' },
-    { name: 'DanubeAlert Pegel (Flood)', url: 'https://danubealert.com/at/history/schwedenbrucke' },
+    { name: 'DanubeAlert Pegel (Flood)', url: 'https://danubealert.com/at/history/schwedenbruecke' },
     { name: 'Strahlenschutz IMIS (Radiation)', url: 'https://mb.strahlenschutz.gv.at/station/AT2002' },
     { name: 'Wien Luftgüte (Air Quality)', url: 'https://www.wien.gv.at/ma22-lgb/tb/tb-aktuell.htm' },
     { name: 'AT-Alert API', url: 'https://warnungen.at-alert.at/api/filteredAlerts' },
@@ -21,7 +21,8 @@ const currentUrls = [
     { name: 'Wiener Netze Status (Power/Strom)', url: 'https://www.wienernetze.at/stromversorgung' },
     { name: 'GeoSphere SNOWGRID API (Snow)', url: 'https://dataset.api.hub.geosphere.at/v1/timeseries/historical/snowgrid_cl-v2-1d-1km/metadata' },
     { name: 'UWZ Unwetterzentrale (Severe Weather)', url: 'https://uwz.at/' },
-    { name: 'GeoSphere Thunderstorm API (Gewitter)', url: 'https://warnungen.zamg.at/wsapp/api/getGewitterAuto' }
+    { name: 'GeoSphere Thunderstorm API (Gewitter)', url: 'https://warnungen.zamg.at/wsapp/api/getGewitterAuto' },
+    { name: 'GeoSphere Earthquake FDSN API (Erdbeben)', url: 'https://geoweb.geosphere.at/fdsnws/event/1/version' }
 ];
 
 async function runOptimizationCheck() {

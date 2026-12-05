@@ -465,7 +465,7 @@ async function fetchAirQualityData() {
     };
 }
 
-// ── Earthquake: ZAMG FDSN + EMSC fallback ────────────────────────────────────
+// ── Earthquake: GeoSphere Austria FDSN + EMSC + USGS fallback ────────────────
 const haversineKm = (lat1, lon1, lat2, lon2) => {
     const R = 6371;
     const toRad = (v) => (v * Math.PI) / 180;
@@ -477,24 +477,31 @@ const haversineKm = (lat1, lon1, lat2, lon2) => {
 
 function parseQuakeText(text) {
     return text
-        .split('\n')
-        .filter((l) => l.trim() && !l.startsWith('#'))
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith('#') && l.includes('|'))
         .map((line) => {
             const cols = line.split('|').map((c) => c.trim());
+            if (cols.length < 11) return null;
             // FDSN text format: EventID|Time|Lat|Lon|Depth|...|Magnitude|...
             const lat = parseFloat(cols[2]);
             const lon = parseFloat(cols[3]);
+            const magnitude = parseFloat(cols[10]);
+            if (!cols[0] || !Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(magnitude)) {
+                return null;
+            }
+            const depth = parseFloat(cols[4]);
             return {
                 id: cols[0],
-                time: cols[1],
+                time: cols[1] || null,
                 lat,
                 lon,
-                depthKm: parseFloat(cols[4]) || null,
-                magnitude: parseFloat(cols[10]) || 0,
+                depthKm: Number.isFinite(depth) ? depth : null,
+                magnitude,
                 distanceKm: Math.round(haversineKm(LOCATION.lat, LOCATION.lon, lat, lon)),
             };
         })
-        .filter((q) => !isNaN(q.magnitude));
+        .filter(Boolean);
 }
 
 async function fetchEarthquakeData() {
@@ -503,21 +510,26 @@ async function fetchEarthquakeData() {
     const fmt = (d) => d.toISOString().slice(0, 19);
 
     const bbox = 'minlat=47.2&maxlat=49.2&minlon=14.9&maxlon=18.1';
-    const params = `${bbox}&minmag=0.5&starttime=${fmt(yesterday)}&endtime=${fmt(now)}&format=text&orderby=magnitude`;
+    const fdsnParams = `${bbox}&minmag=0.5&starttime=${fmt(yesterday)}&endtime=${fmt(now)}&format=text&orderby=magnitude`;
+    const usgsParams = `minlatitude=47.2&maxlatitude=49.2&minlongitude=14.9&maxlongitude=18.1&minmagnitude=0.5&starttime=${fmt(yesterday)}&endtime=${fmt(now)}&format=text&orderby=magnitude`;
 
     const sources = [
-        { name: 'ZAMG/GeoSphere', url: `https://geoweb.zamg.ac.at/fdsnws/event/1/query?${params}` },
-        { name: 'EMSC', url: `https://www.seismicportal.eu/fdsnws/event/1/query?${params}` },
+        { name: 'GeoSphere Austria', url: `https://geoweb.geosphere.at/fdsnws/event/1/query?${fdsnParams}` },
+        { name: 'EMSC', url: `https://www.seismicportal.eu/fdsnws/event/1/query?${fdsnParams}` },
+        { name: 'USGS', url: `https://earthquake.usgs.gov/fdsnws/event/1/query?${usgsParams}` },
     ];
 
     for (const { name, url } of sources) {
         try {
             const res = await withRetry(async () => {
-                const r = await fetch(url, { headers: { Accept: 'text/plain' } });
+                const r = await fetch(url, {
+                    headers: { Accept: 'text/plain' },
+                    signal: AbortSignal.timeout(8000),
+                });
                 if (r.status === 204 || r.status === 404) return null; // no events found
                 if (!r.ok) throw new Error(`${name} error: ${r.status}`);
                 return r;
-            });
+            }, 2, 1000);
 
             if (!res) {
                 // No seismic events – that's good news
@@ -525,6 +537,16 @@ async function fetchEarthquakeData() {
             }
 
             const text = await res.text();
+            // GeoSphere FDSN sometimes returns HTTP 200 with a CGI-style "FDSN webservice error <code>" body
+            const fdsnErrMatch = text.match(/FDSN webservice error\s+(\d+)/i);
+            if (fdsnErrMatch) {
+                const code = parseInt(fdsnErrMatch[1], 10);
+                if (code === 204 || code === 404) {
+                    return { magnitude: 0, distanceKm: null, depthKm: null, time: null, source: `${name} (keine Ereignisse)` };
+                }
+                throw new Error(`${name} FDSN error: ${code}`);
+            }
+
             const quakes = parseQuakeText(text);
 
             if (!quakes.length) {
@@ -717,7 +739,7 @@ async function fetchSpaceWeatherData() {
             level: kp, // We return kp as value, alertLevel evaluator will use it
             scales: { g, s, r },
             source: 'NOAA Space Weather Prediction Center',
-            sourceUrl: 'https://www.swpc.noaa.gov/'
+            sourceUrl: 'https://www.spaceweather.gov/'
         };
     });
 }
@@ -1649,7 +1671,7 @@ export async function fetchAlertData() {
                     time: earthquakeData?.time ?? null,
                     eventCount: earthquakeData?.eventCount ?? 0,
                     source: earthquakeData?.source ?? 'Offline',
-                    sourceUrl: 'https://www.emsc-csem.org/Earthquake/'
+                    sourceUrl: 'https://www.emsc-csem.org/Earthquake_information/'
                 },
                 atAlert: {
                     level: atAlertLevel,
@@ -1703,7 +1725,7 @@ export async function fetchAlertData() {
                     thresholds: THRESHOLDS.space,
                     scales: spaceData?.scales ?? { g: 0, s: 0, r: 0 },
                     source: spaceData?.source ?? 'Offline',
-                    sourceUrl: spaceData?.sourceUrl ?? 'https://www.swpc.noaa.gov/',
+                    sourceUrl: spaceData?.sourceUrl ?? 'https://www.spaceweather.gov/',
                     extraLinks: [
                         { name: 'ESA Space Weather Network', url: 'https://swe.ssa.esa.int/' }
                     ]

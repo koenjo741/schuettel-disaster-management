@@ -8,6 +8,28 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.17.5] – 2026-12-05
+
+### Fixed
+- **Erdbeben-Datenabruf (`GeoSphere Austria FDSN`)**: Veraltete ZAMG-Domain
+  `geoweb.zamg.ac.at` (lieferte `ECONNRESET`) auf die aktuelle GeoSphere-Domain
+  `geoweb.geosphere.at/fdsnws/event/1/query` umgestellt.
+- **FDSN-Parser gehärtet (`parseQuakeText`)**: GeoSphere liefert bei leeren
+  Zeiträumen HTTP 200 mit einer CGI-Meldung (`FDSN webservice error 204: no data`).
+  Der Parser prüft nun explizit auf FDSN-Fehlercodes sowie gültige Spaltenanzahl
+  und Koordinaten/Magnitude, sodass leere Antworten korrekt als „keine Ereignisse“
+  erkannt werden.
+- **Zusätzlicher Fallback & Timeouts**: USGS FDSN als dritte Datenquelle neben
+  GeoSphere Austria und EMSC ergänzt und `AbortSignal.timeout(8000)` pro Request
+  gesetzt.
+- **URL-Bereinigung**: Redirect-Links auf kanonische Ziele aktualisiert
+  (`emsc-csem.org/Earthquake_information/`, `spaceweather.gov/`,
+  `danubealert.com/at/history/schwedenbruecke`) und den neuen
+  GeoSphere-FDSN-Endpunkt in `scripts/checkLinks.js` und `scripts/aiOptimizeUrls.js`
+  aufgenommen.
+
+---
+
 ## [1.17.4] – 2026-11-29
 
 ### Fixed
