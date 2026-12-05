@@ -8,6 +8,20 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.3] – 2026-12-06
+
+### Changed
+- **Taktische Zufahrt (Redesign)**:
+  - Wiener-Linien-Haltestellenstörungen entfernt – die Kachel basiert nun rein
+    auf Echtzeit-Straßenverkehrsdaten (TomTom Traffic Flow).
+  - Korridor-Leiste direkt über dem Footer als farbcodierte Ortsnamen
+    (`Schüttelstraße · Stadionbrücke · Franzensbrücke · Praterstern` in Grün /
+    Gelb / Rot) mit Dark-Mode-Tooltip (`km/h · % Verkehrsdichte`).
+  - Hauptanzeige zeigt `Freie Zufahrt` bzw. bei erhöhter Verkehrsdichte/Stau
+    direkt den betroffenen Korridor (z. B. `Praterstern`).
+
+---
+
 ## [1.18.2] – 2026-12-06
 
 ### Fixed

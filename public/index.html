@@ -213,7 +213,7 @@
           <div id="lastUpdate" class="text-[14px] text-slate-500 text-right hidden sm:block"></div>
           <div
             class="h-[22px] inline-flex items-center px-2 bg-slate-800 border border-slate-700 rounded text-[14px] font-mono text-slate-400">
-            v1.18.2</div>
+            v1.18.3</div>
           <button id="installBtn"
             class="hidden ml-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-lg shadow-cyan-900/20">
             <span>📲 App installieren</span>
@@ -331,10 +331,6 @@
         return `${val} ${unit}${humPart}`;
       }
       if (key === 'traffic') {
-        if (hazard.densityPct != null) {
-          const statusLabel = hazard.level === 'red' ? 'Stau' : (hazard.level === 'yellow' ? 'Zähfließend' : 'Frei');
-          return `${hazard.densityPct}% ${renderPipe()}${statusLabel}`;
-        }
         return hazard.message || 'Freie Zufahrt';
       }
 
@@ -595,33 +591,26 @@
         const defaultLevel = (hazard.level === 'red' || hazard.level === 'yellow') ? hazard.level : 'green';
         const corridors = (Array.isArray(hazard.corridors) && hazard.corridors.length > 0)
           ? hazard.corridors
-          : ['Schüttelstr.', 'Stadionbr.', 'Franzensbr.', 'Prater'].map(name => ({
+          : ['Schüttelstraße', 'Stadionbrücke', 'Franzensbrücke', 'Praterstern'].map(name => ({
               name,
               level: defaultLevel,
               fallback: true
             }));
 
-        const dotStyle = {
-          green: 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]',
-          yellow: 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.7)]',
-          red: 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.75)]'
+        const textStyle = {
+          green: 'text-emerald-400',
+          yellow: 'text-yellow-400',
+          red: 'text-rose-400'
         };
         const items = corridors.map(c => {
-          const cls = dotStyle[c.level] || dotStyle.green;
+          const cls = textStyle[c.level] || textStyle.green;
           const tip = c.fallback
-            ? `${c.name}: ${hazard.message || 'Freie Zufahrt'}`
-            : (c.closed ? `${c.name}: Gesperrt` : `${c.name}: ${c.currentSpeed} / ${c.freeFlowSpeed} km/h · ${c.congestionPct} % Dichte`);
-          return `<span class="inline-flex items-center gap-1 cursor-help" tabindex="0" data-tooltip="${escAttr(tip)}"><span class="w-2 h-2 rounded-full ${cls} inline-block shrink-0"></span>${c.name}</span>`;
+            ? `${c.name}: Keine Live-Verkehrsdaten (${hazard.tomtomStatus || 'offline'})`
+            : (c.closed ? `${c.name}: Gesperrt` : `${c.name}: ${c.currentSpeed} / ${c.freeFlowSpeed} km/h · ${c.congestionPct} % Verkehrsdichte`);
+          return `<span class="${cls} font-medium cursor-help" tabindex="0" data-tooltip="${escAttr(tip)}">${c.name}</span>`;
         });
 
-        const parts = [
-          `<div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-slate-300 mt-1.5">${items.join('')}</div>`
-        ];
-        if (hazard.wlDisruption) {
-          const wlTip = hazard.wlDisruptionDetail || hazard.wlDisruption;
-          parts.push(`<p class="text-[11px] text-amber-300/90 mt-1 truncate cursor-help" data-tooltip="${escAttr(wlTip)}">⚠️ ${hazard.wlDisruption}</p>`);
-        }
-        extraHtml = parts.join('');
+        extraHtml = `<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs mt-1.5 leading-tight">${items.join('<span class="text-slate-500">·</span>')}</div>`;
       }
       if (key === 'earthquake' && hazard) {
         const parts = [];

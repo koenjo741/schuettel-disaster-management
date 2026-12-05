@@ -926,10 +926,10 @@ async function fetchBlackoutStatus() {
 }
 
 const TRAFFIC_CORRIDORS = [
-    { name: 'Schüttelstr.', lat: 48.2032, lon: 16.4018 },
-    { name: 'Stadionbr.', lat: 48.1984, lon: 16.4105 },
-    { name: 'Franzensbr.', lat: 48.2089, lon: 16.3944 },
-    { name: 'Prater', lat: 48.2136, lon: 16.4014 },
+    { name: 'Schüttelstraße', lat: 48.2032, lon: 16.4018 },
+    { name: 'Stadionbrücke', lat: 48.1984, lon: 16.4105 },
+    { name: 'Franzensbrücke', lat: 48.2089, lon: 16.3944 },
+    { name: 'Praterstern', lat: 48.2186, lon: 16.3924 },
 ];
 
 async function fetchTomTomTraffic() {
@@ -977,18 +977,20 @@ async function fetchTomTomTraffic() {
 
     const avgRatio = corridors.reduce((sum, c) => sum + c.ratio, 0) / corridors.length;
     const densityPct = Math.round((1 - avgRatio) * 100);
-    const redCount = corridors.filter((c) => c.level === 'red').length;
-    const yellowCount = corridors.filter((c) => c.level === 'yellow').length;
+    const redCorridors = corridors.filter((c) => c.level === 'red');
+    const yellowCorridors = corridors.filter((c) => c.level === 'yellow');
     const anyClosed = corridors.some((c) => c.closed);
 
     let status = 1;
-    let label = 'Frei';
-    if (anyClosed || redCount >= 2 || avgRatio < 0.50) {
+    let message = 'Freie Zufahrt';
+    if (anyClosed || redCorridors.length >= 2 || avgRatio < 0.50) {
         status = 3;
-        label = anyClosed ? 'Sperre' : 'Stau';
-    } else if (redCount >= 1 || yellowCount >= 2 || avgRatio < 0.75) {
+        const names = [...redCorridors, ...yellowCorridors].map((c) => c.name);
+        message = names.length ? names.join(', ') : (anyClosed ? 'Sperre' : 'Stau');
+    } else if (redCorridors.length >= 1 || yellowCorridors.length >= 1 || avgRatio < 0.75) {
         status = 2;
-        label = 'Zähfließend';
+        const names = [...redCorridors, ...yellowCorridors].map((c) => c.name);
+        message = names.length ? names.join(', ') : 'Zähfließend';
     }
 
     return {
@@ -996,108 +998,24 @@ async function fetchTomTomTraffic() {
         reason: 'ok',
         status,
         densityPct,
-        label,
+        message,
         corridors: corridors.map(({ ratio, ...rest }) => rest),
     };
 }
 
-async function fetchWienerLinienTraffic() {
-    return withRetry(async () => {
-        const url = 'https://www.wienerlinien.at/ogd_realtime/trafficInfoList';
-        const res = await fetch(url, {
-            headers: { 'User-Agent': 'Mozilla/5.0' },
-            signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) throw new Error(`WL Traffic check failed: ${res.status}`);
-
-        const json = await res.json();
-        // Exclude category 1 ("aufzugsinfo" / elevator outages inside stations)
-        const trafficInfos = (json.data?.trafficInfos ?? []).filter(
-            (info) => info.refTrafficInfoCategoryId !== 1
-        );
-
-        // Local surface lines & specific street keywords around Schüttelstraße 79/81
-        const relevantLines = ['80A', '1', '77A'];
-        const areaKeywords = ['Schüttelstraße', 'Stadionbrücke', 'Franzensbrücke', 'Ausstellungsstraße', 'Engerthstraße', 'Laufbergergasse', 'Weißgerberlände'];
-
-        const localDisruptions = [];
-        const lineDisruptions = [];
-        for (const info of trafficInfos) {
-            const text = `${info.title || ''} ${info.description || ''}`.toLowerCase();
-            const lines = info.relatedLines ?? [];
-            const hasArea = areaKeywords.some(kw => text.includes(kw.toLowerCase()));
-            const hasLine = lines.some(l => relevantLines.includes(l));
-            if (hasArea) localDisruptions.push(info);
-            else if (hasLine) lineDisruptions.push(info);
-        }
-
-        const classify = (list) => {
-            if (!list.length) return { status: 1, message: 'Freie Zufahrt', disruption: null, detail: null };
-            const critical = list.find(d =>
-                (d.title || '').toLowerCase().includes('sperre') ||
-                (d.description || '').toLowerCase().includes('gesperrt')
-            );
-            const target = critical || list[0];
-            const detail = target.description
-                ? `${target.title}: ${target.description}`
-                : target.title;
-            return {
-                status: critical ? 3 : 2,
-                message: target.title,
-                disruption: target.title,
-                detail,
-            };
-        };
-
-        const local = classify(localDisruptions);
-        const fallback = classify([...localDisruptions, ...lineDisruptions]);
-        return {
-            ...fallback,
-            localStatus: local.status,
-            localDisruption: local.disruption,
-            localDetail: local.detail,
-        };
-    }, 2, 1000);
-}
-
 async function fetchTrafficStatus() {
-    const [tomtomRes, wlRes] = await Promise.allSettled([
-        fetchTomTomTraffic(),
-        fetchWienerLinienTraffic(),
-    ]);
-
-    const tomtomRaw = tomtomRes.status === 'fulfilled' ? tomtomRes.value : { ok: false, reason: 'error' };
+    const tomtomRaw = await fetchTomTomTraffic().catch((err) => ({ ok: false, reason: err.message || 'error' }));
     const tomtom = tomtomRaw?.ok ? tomtomRaw : null;
-    const wl = wlRes.status === 'fulfilled' ? wlRes.value : null;
-
-    if (!tomtom && !wl) {
-        throw new Error(wlRes.reason?.message || 'All traffic data sources failed');
-    }
-
-    // Only local Schüttelstraße-area WL disruptions override status when TomTom is active
-    const wlEffectiveStatus = tomtom ? (wl?.localStatus ?? 1) : (wl?.status ?? 1);
-    const wlDisruption = tomtom ? (wl?.localDisruption ?? null) : (wl?.disruption ?? null);
-    const wlDisruptionDetail = tomtom ? (wl?.localDetail ?? null) : (wl?.detail ?? null);
-    const status = Math.max(tomtom?.status ?? 1, wlEffectiveStatus);
-    const message = wlDisruption
-        ? wlDisruption
-        : (tomtom ? tomtom.label : (wl?.message ?? 'Freie Zufahrt'));
-
-    const source = tomtom && wl
-        ? 'TomTom Traffic & Wiener Linien'
-        : (tomtom ? 'TomTom Traffic Flow' : 'Wiener Linien & Google');
 
     return {
-        status,
-        value: tomtom ? tomtom.densityPct : status,
-        unit: tomtom ? '%' : 'Status',
+        status: tomtom ? tomtom.status : 1,
+        value: tomtom ? tomtom.densityPct : 0,
+        unit: '%',
         densityPct: tomtom?.densityPct ?? null,
         corridors: tomtom?.corridors ?? null,
         tomtomStatus: tomtomRaw?.reason ?? 'unknown',
-        wlDisruption,
-        wlDisruptionDetail,
-        message,
-        source,
+        message: tomtom ? tomtom.message : 'Freie Zufahrt',
+        source: 'TomTom & Google Maps',
         sourceUrl: 'https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1', // Traffic layer Schüttelstraße 79
         extraLinks: [
             { name: 'WL Betriebsinfo', url: 'https://www.wienerlinien.at/betriebsinfo' },
@@ -1895,15 +1813,13 @@ export async function fetchAlertData() {
                 },
                 traffic: {
                     level: trafficLevel,
-                    value: trafficData?.value ?? trafficData?.status ?? 1,
-                    unit: trafficData?.unit ?? 'Status',
+                    value: trafficData?.value ?? 0,
+                    unit: trafficData?.unit ?? '%',
                     densityPct: trafficData?.densityPct ?? null,
                     corridors: trafficData?.corridors ?? null,
                     tomtomStatus: trafficData?.tomtomStatus ?? null,
-                    wlDisruption: trafficData?.wlDisruption ?? null,
-                    wlDisruptionDetail: trafficData?.wlDisruptionDetail ?? null,
-                    message: trafficData?.message ?? 'Unbekannt',
-                    source: trafficData?.source ?? 'Offline',
+                    message: trafficData?.message ?? 'Freie Zufahrt',
+                    source: trafficData?.source ?? 'TomTom & Google Maps',
                     sourceUrl: trafficData?.sourceUrl ?? 'https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1',
                     extraLinks: trafficData?.extraLinks ?? []
                 },

@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-05T23:03:45.141Z",
+  "fetchedAt": "2026-12-05T23:14:07.963Z",
   "overall": "yellow",
   "dataSource": "GeoSphere Austria + danubealert.com + Strahlenschutz.gv.at + Wien.gv.at Luftgütebericht + ZAMG/EMSC Erdbebendienst + AT-Alert + WHO DON + NASA FIRMS + Netzfrequenz.info + IQAir",
   "location": {
@@ -14,7 +14,6 @@
       "unit": "°C",
       "uvi": 0,
       "tempHistory": [
-        1,
         0.9,
         0.8,
         0.7,
@@ -156,6 +155,7 @@
         -0.8,
         -0.8,
         -0.7,
+        -0.7,
         -0.7
       ],
       "uvHistory": [
@@ -193,7 +193,6 @@
       "unit": "km/h",
       "humidity": 90.68,
       "windHistory": [
-        10,
         9,
         9,
         9,
@@ -335,7 +334,8 @@
         6,
         7,
         8,
-        6
+        6,
+        5
       ],
       "humHistory": [
         80,
@@ -358,7 +358,6 @@
         80,
         80,
         80,
-        80,
         79,
         79,
         79,
@@ -480,7 +479,8 @@
         84,
         85,
         85,
-        84
+        84,
+        85
       ],
       "thresholds": {
         "yellow": 60,
@@ -532,10 +532,10 @@
     },
     "radiation": {
       "level": "green",
-      "value": 83,
+      "value": 82,
       "unit": "nSv/h",
       "station": "AT2009 Wien - Atomreaktor",
-      "measuredAt": "22:00",
+      "measuredAt": "23:00",
       "history": [
         84,
         84,
@@ -558,12 +558,13 @@
         83,
         84,
         83,
-        83
+        83,
+        82
       ],
       "source": "EURDEP/REMAP",
       "unavailable": false,
       "unavailableReason": null,
-      "sourceUrl": "https://remap.jrc.ec.europa.eu/TimeSeriesStandAlone.aspx?stationCode=AT2009&latitude=48.2&longitude=16.41&startDate=20261128230300&endDate=20261205230300",
+      "sourceUrl": "https://remap.jrc.ec.europa.eu/TimeSeriesStandAlone.aspx?stationCode=AT2009&latitude=48.2&longitude=16.41&startDate=20261128231400&endDate=20261205231400",
       "remoteWarning": null,
       "maxNearbyValue": 192,
       "extraLinks": [
@@ -650,7 +651,7 @@
           "url": "https://viro.meduniwien.ac.at/forschung/virus-epidemiologie-2/ueberwachung-der-zirkulation-respiratorischer-viren-in-oesterreich/influenza-diagnostisches-influenza-netzwerk-oesterreich-dinoe/"
         }
       ],
-      "date": "2026-12-05T23:03:45.298Z",
+      "date": "2026-12-05T23:14:08.175Z",
       "source": "WHO DON + MedUni Wien Map",
       "sourceUrl": "https://viro.meduniwien.ac.at/forschung/virus-epidemiologie-2/ueberwachung-der-zirkulation-respiratorischer-viren-in-oesterreich/influenza-diagnostisches-influenza-netzwerk-oesterreich-dinoe/"
     },
@@ -712,7 +713,7 @@
       "forecast": {
         "latitude": 48.217415,
         "longitude": 16.3985,
-        "generationtime_ms": 0.7673501968383789,
+        "generationtime_ms": 0.5481243133544922,
         "utc_offset_seconds": 3600,
         "timezone": "Europe/Berlin",
         "timezone_abbreviation": "GMT+1",
@@ -1485,11 +1486,10 @@
     },
     "pressure": {
       "level": "green",
-      "value": 1017.1,
+      "value": 1017,
       "unit": "hPa",
-      "trend": "↑",
+      "trend": "→",
       "history": [
-        1015.7,
         1015.7,
         1015.7,
         1015.6,
@@ -1631,7 +1631,8 @@
         1017,
         1017,
         1017,
-        1017.1
+        1017.1,
+        1017
       ],
       "humidity": 90.68,
       "humHistory": [
@@ -1655,7 +1656,6 @@
         80,
         80,
         80,
-        80,
         79,
         79,
         79,
@@ -1777,14 +1777,15 @@
         84,
         85,
         85,
-        84
+        84,
+        85
       ],
       "source": "GeoSphere Österreich",
       "sourceUrl": "https://www.geosphere.at/"
     },
     "blackout": {
       "level": "green",
-      "value": 50.018,
+      "value": 50.003,
       "unit": "Hz",
       "thresholds": {
         "yellow": "±100mHz",
@@ -1810,22 +1811,21 @@
         49.983,
         50.012,
         50.036,
-        50.018
+        50.018,
+        50.003
       ],
       "source": "Netzfrequenzmessung.de",
       "sourceUrl": "https://netzfrequenzmessung.de/"
     },
     "traffic": {
-      "level": "yellow",
-      "value": 2,
-      "unit": "Status",
+      "level": "green",
+      "value": 0,
+      "unit": "%",
       "densityPct": null,
       "corridors": null,
       "tomtomStatus": "no_key",
-      "wlDisruption": "Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.",
-      "wlDisruptionDetail": "Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.: Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.",
-      "message": "Haltestelle Stadionbrücke im Rahmen des Straßenbahn-Neubaus der Linie 18 aufgelassen. Bitte auf nahegelegene Haltestellen ausweichen.",
-      "source": "Wiener Linien & Google",
+      "message": "Freie Zufahrt",
+      "source": "TomTom & Google Maps",
       "sourceUrl": "https://www.google.com/maps/@48.2032,16.4018,16z/data=!5m1!1e1",
       "extraLinks": [
         {
