@@ -8,6 +8,18 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.5] – 2026-12-06
+
+### Fixed
+- **Link Guardian (`scripts/checkLinks.js`)**: Fehlalarm-Mails für
+  `erccportal.jrc.ec.europa.eu` behoben. Da der EU-JRC-Server eine
+  unvollständige TLS-Zwischenzertifikatskette ausliefert (die Browser per AIA
+  nachladen, Node.js aber mit `UNABLE_TO_VERIFY_LEAF_SIGNATURE` ablehnt), prüft
+  `checkLinks.js` bei diesem Host gezielt den HTTP-Status per `node:https`-Fallback
+  und meldet nur noch echte Ausfälle (`>= 400` / Netzwerkfehler).
+
+---
+
 ## [1.18.4] – 2026-12-06
 
 ### Changed

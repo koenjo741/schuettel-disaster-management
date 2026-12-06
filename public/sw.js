@@ -1,4 +1,4 @@
-const CACHE_NAME = 'schuettel-dm-v48';
+const CACHE_NAME = 'schuettel-dm-v49';
 const ASSETS = [
     '/',
     '/index.html',

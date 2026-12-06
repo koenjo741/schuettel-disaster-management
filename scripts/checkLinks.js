@@ -1,15 +1,30 @@
+import https from 'https';
 import { fetchAlertData } from '../fetchData.js';
 
-async function checkUrl(name, url) {
-    if (!url) return { name, status: 'SKIPPED', ok: true };
-    try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+// Hosts known to serve an incomplete TLS intermediate chain (browsers resolve via AIA, Node does not)
+const INCOMPLETE_CHAIN_HOSTS = new Set(['erccportal.jrc.ec.europa.eu']);
 
-        console.log(`Checking: ${name}...`);
+function checkHttpsIncompleteChain(url, timeoutMs = 30000) {
+    return new Promise((resolve, reject) => {
+        const req = https.get(url, { rejectUnauthorized: false, headers: { 'User-Agent': USER_AGENT } }, (res) => {
+            res.resume();
+            resolve(res.statusCode ?? 0);
+        });
+        req.setTimeout(timeoutMs, () => req.destroy(new Error('Request timed out')));
+        req.on('error', reject);
+    });
+}
+
+async function checkUrl(name, url, attempt = 1) {
+    if (!url) return { name, status: 'SKIPPED', ok: true };
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+    try {
+        if (attempt === 1) console.log(`Checking: ${name}...`);
         const res = await fetch(url, {
             method: 'GET',
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' },
+            headers: { 'User-Agent': USER_AGENT },
             signal: controller.signal
         });
 
@@ -18,13 +33,37 @@ async function checkUrl(name, url) {
         if (res.ok) {
             console.log(`✅ OK: ${name} (${url})`);
             return { name, url, status: res.status, ok: true };
+        } else if (attempt === 1 && res.status >= 500) {
+            await new Promise((r) => setTimeout(r, 2000));
+            return checkUrl(name, url, 2);
         } else {
             console.error(`❌ FAILED: ${name} (${url}) -> Status: ${res.status}`);
             return { name, url, status: res.status, ok: false };
         }
     } catch (err) {
-        console.error(`❌ ERROR: ${name} (${url}) -> ${err.message}`);
-        return { name, url, status: 'ERROR', ok: false, error: err.message };
+        clearTimeout(timeoutId);
+        const host = (() => { try { return new URL(url).hostname; } catch { return ''; } })();
+        if (err.cause?.code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' && INCOMPLETE_CHAIN_HOSTS.has(host)) {
+            try {
+                const status = await checkHttpsIncompleteChain(url);
+                if (status >= 200 && status < 400) {
+                    console.log(`✅ OK (incomplete TLS chain, HTTP ${status}): ${name} (${url})`);
+                    return { name, url, status, ok: true };
+                }
+                console.error(`❌ FAILED (incomplete TLS chain): ${name} (${url}) -> Status: ${status}`);
+                return { name, url, status, ok: false };
+            } catch (fallbackErr) {
+                console.error(`❌ ERROR: ${name} (${url}) -> ${fallbackErr.message}`);
+                return { name, url, status: 'ERROR', ok: false, error: fallbackErr.message };
+            }
+        }
+        if (attempt === 1) {
+            await new Promise((r) => setTimeout(r, 2000));
+            return checkUrl(name, url, 2);
+        }
+        const detail = err.cause?.code ? `${err.message} (${err.cause.code})` : err.message;
+        console.error(`❌ ERROR: ${name} (${url}) -> ${detail}`);
+        return { name, url, status: 'ERROR', ok: false, error: detail };
     }
 }
 
