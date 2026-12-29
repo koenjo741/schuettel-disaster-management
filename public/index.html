@@ -216,7 +216,7 @@
           <div id="lastUpdate" class="text-[14px] text-slate-500 text-right hidden sm:block"></div>
           <div
             class="h-[22px] inline-flex items-center px-2 bg-slate-800 border border-slate-700 rounded text-[14px] font-mono text-slate-400">
-            v1.18.5</div>
+            v1.18.6</div>
           <button id="installBtn"
             class="hidden ml-2 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-lg shadow-cyan-900/20">
             <span>📲 App installieren</span>
@@ -462,6 +462,9 @@
       }
 
       const { icon, title, sub } = LABELS[key];
+      const displaySub = (key === 'radiation' && hazard?.station && hazard.station !== 'Unbekannt')
+        ? hazard.station
+        : sub;
       const level = hazard?.level ?? 'unknown';
       const value = formatValue(key, hazard);
 
@@ -912,7 +915,7 @@
               <span class="text-xl sm:text-2xl shrink-0 hazard-icon flex items-center justify-center">${icon}</span>
               <div class="min-w-0">
                 <p class="hazard-title text-[14px] sm:text-[14.5px] font-semibold text-slate-100 sm:text-slate-400 truncate leading-tight">${title}</p>
-                <p class="hazard-sub text-[10px] sm:text-[11px] mt-0.5 text-slate-200 sm:text-slate-400 font-semibold truncate leading-tight">${sub}</p>
+                <p class="hazard-sub text-[10px] sm:text-[11px] mt-0.5 text-slate-200 sm:text-slate-400 font-semibold truncate leading-tight">${displaySub}</p>
               </div>
             </div>
             <span${badgeIdAttr} class="badge-${level} shrink-0 px-2 py-0.5 rounded-full border text-[10px] sm:text-xs font-bold transition-colors duration-500">${LEVEL_LABEL[level]}</span>

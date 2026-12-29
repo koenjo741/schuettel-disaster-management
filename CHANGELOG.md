@@ -8,6 +8,21 @@ die Versionierung folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [1.18.6] – 2026-12-29
+
+### Fixed
+- **Radioaktivitäts-Überwachung (`Strahlenschutz.gv.at` Fallback)**:
+  - EURDEP/REMAP (`remap.jrc.ec.europa.eu`) befindet sich aktuell in einer
+    JRC-Wartungspause („temporarily unavailable until 4 January“).
+  - Automatischen Fallback auf das offizielle österreichische
+    Strahlenschutz-Frühwarnsystem (`mb.strahlenschutz.gv.at/api/AT2002`,
+    Station **AT2002 Wien - Radetzkystraße**, ~800 m von der Schüttelstraße,
+    inkl. 24h-Messreihe und `/api/current`-Backup) implementiert.
+  - Die Dashboard-Kachel zeigt dynamisch die jeweils aktive Messstation im
+    Untertitel an (`AT2009 Wien - Atomreaktor` bzw. `AT2002 Wien - Radetzkystraße`).
+
+---
+
 ## [1.18.5] – 2026-12-06
 
 ### Fixed

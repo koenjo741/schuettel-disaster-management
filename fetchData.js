@@ -191,101 +191,176 @@ async function fetchFloodData() {
     });
 }
 
-// ── Radiation: EURDEP/REMAP API scraper ──────────────────────────────
-async function fetchRadiationData() {
-    return withRetry(async () => {
-        const pad = (n) => n.toString().padStart(2, '0');
-        const fmt = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00`;
+// ── Radiation: EURDEP/REMAP (AT2009) + Strahlenschutz.gv.at (AT2002) fallback ──
+async function fetchRadiationFromRemap() {
+    const pad = (n) => n.toString().padStart(2, '0');
+    const fmt = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00`;
 
-        const now = new Date();
-        const start = fmt(new Date(now.getTime() - 24 * 3600 * 1000));
-        const start7d = fmt(new Date(now.getTime() - 7 * 24 * 3600 * 1000));
-        const end = fmt(now);
+    const now = new Date();
+    const start = fmt(new Date(now.getTime() - 24 * 3600 * 1000));
+    const start7d = fmt(new Date(now.getTime() - 7 * 24 * 3600 * 1000));
+    const end = fmt(now);
 
-        const pageUrl = `https://remap.jrc.ec.europa.eu/TimeSeriesStandAlone.aspx?stationCode=AT2009&latitude=48.2&longitude=16.41&startDate=${start7d}&endDate=${end}`;
+    const pageUrl = `https://remap.jrc.ec.europa.eu/TimeSeriesStandAlone.aspx?stationCode=AT2009&latitude=48.2&longitude=16.41&startDate=${start7d}&endDate=${end}`;
 
-        // 1. Standalone-Seite abrufen, um Session-Parameter und dynamische Auth-Keys zu extrahieren
-        const pageRes = await fetch(pageUrl, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-            }
-        });
-
-        if (!pageRes.ok) {
-            throw new SourceUnavailableError(`EURDEP/REMAP TimeSeriesStandAlone nicht erreichbar (HTTP ${pageRes.status})`);
-        }
-
-        const html = await pageRes.text();
-        const adrMatch = html.match(/adr\s*=\s*"([^"]+)"/);
-        const keyMatches = [...html.matchAll(/__key2\s*=\s*"([^"]+)"/g)];
-        const adr = adrMatch ? adrMatch[1] : null;
-        const key2 = keyMatches.length ? keyMatches[keyMatches.length - 1][1] : null;
-
-        if (!adr || !key2) {
-            throw new SourceUnavailableError('EURDEP/REMAP: Authentifizierungsdaten in TimeSeriesStandAlone.aspx nicht gefunden');
-        }
-
-        const mpu = `${adr}_time_series_standalone_legacy`;
-
-        // 2. Token über /mapSvc/api/auth/login anfordern
-        const loginRes = await fetch('https://remap.jrc.ec.europa.eu/mapSvc/api/auth/login', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
-            },
-            body: JSON.stringify({ username: mpu, password: key2 })
-        });
-
-        if (!loginRes.ok) {
-            throw new SourceUnavailableError(`EURDEP/REMAP API Login fehlgeschlagen (HTTP ${loginRes.status})`);
-        }
-
-        const loginData = await loginRes.json();
-        const token = loginData?.token;
-        if (!token) {
-            throw new SourceUnavailableError('EURDEP/REMAP: Kein Bearer Token erhalten');
-        }
-
-        // 3. 24h-Messreihe von /mapSvc/api/timeseries/v1/ abrufen
-        const dataUrl = `https://remap.jrc.ec.europa.eu/mapSvc/api/timeseries/v1/stations/timeseries/${start}/${end}?codes=AT2009`;
-        const dataRes = await fetch(dataUrl, {
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'stamp': '1000',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
-            }
-        });
-
-        if (!dataRes.ok) {
-            throw new Error(`REMAP API error: ${dataRes.status}`);
-        }
-
-        const data = await dataRes.json();
-        if (!Array.isArray(data) || data.length === 0) {
-            throw new Error('REMAP API: No data found for AT2009');
-        }
-
-        const latest = data[data.length - 1];
-
-        // The REMAP API obfuscates data by multiplying by (1001-stamp).
-        // We set stamp=1000 in headers, so (1001-1000) = 1, giving us the raw nSv/h.
-        const nsvH = Math.round(latest.value);
-
-        const validValues = data
-            .map(item => Math.round(item.value))
-            .filter(v => v !== null && !isNaN(v));
-
-        return {
-            nsvH: nsvH,
-            history: validValues,
-            station: 'AT2009 Wien - Atomreaktor',
-            measuredAt: latest.date ? new Date(latest.date).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : null,
-            source: 'EURDEP/REMAP',
-            sourceUrl: pageUrl
-        };
+    // 1. Standalone-Seite abrufen, um Session-Parameter und dynamische Auth-Keys zu extrahieren
+    const pageRes = await fetch(pageUrl, {
+        headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        },
+        signal: AbortSignal.timeout(8000),
     });
+
+    if (!pageRes.ok) {
+        throw new SourceUnavailableError(`EURDEP/REMAP TimeSeriesStandAlone nicht erreichbar (HTTP ${pageRes.status})`);
+    }
+    if (pageRes.url.includes('temporary-unavailability')) {
+        throw new SourceUnavailableError('EURDEP/REMAP befindet sich derzeit in Wartung (JRC temporary unavailability)');
+    }
+
+    const html = await pageRes.text();
+    const adrMatch = html.match(/adr\s*=\s*"([^"]+)"/);
+    const keyMatches = [...html.matchAll(/__key2\s*=\s*"([^"]+)"/g)];
+    const adr = adrMatch ? adrMatch[1] : null;
+    const key2 = keyMatches.length ? keyMatches[keyMatches.length - 1][1] : null;
+
+    if (!adr || !key2) {
+        throw new SourceUnavailableError('EURDEP/REMAP: Authentifizierungsdaten in TimeSeriesStandAlone.aspx nicht gefunden');
+    }
+
+    const mpu = `${adr}_time_series_standalone_legacy`;
+
+    // 2. Token über /mapSvc/api/auth/login anfordern
+    const loginRes = await fetch('https://remap.jrc.ec.europa.eu/mapSvc/api/auth/login', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+        },
+        body: JSON.stringify({ username: mpu, password: key2 }),
+        signal: AbortSignal.timeout(8000),
+    });
+
+    if (!loginRes.ok) {
+        throw new SourceUnavailableError(`EURDEP/REMAP API Login fehlgeschlagen (HTTP ${loginRes.status})`);
+    }
+
+    const loginData = await loginRes.json();
+    const token = loginData?.token;
+    if (!token) {
+        throw new SourceUnavailableError('EURDEP/REMAP: Kein Bearer Token erhalten');
+    }
+
+    // 3. 24h-Messreihe von /mapSvc/api/timeseries/v1/ abrufen
+    const dataUrl = `https://remap.jrc.ec.europa.eu/mapSvc/api/timeseries/v1/stations/timeseries/${start}/${end}?codes=AT2009`;
+    const dataRes = await fetch(dataUrl, {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'stamp': '1000',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+        },
+        signal: AbortSignal.timeout(8000),
+    });
+
+    if (!dataRes.ok) {
+        throw new Error(`REMAP API error: ${dataRes.status}`);
+    }
+
+    const data = await dataRes.json();
+    if (!Array.isArray(data) || data.length === 0) {
+        throw new Error('REMAP API: No data found for AT2009');
+    }
+
+    const latest = data[data.length - 1];
+
+    // The REMAP API obfuscates data by multiplying by (1001-stamp).
+    // We set stamp=1000 in headers, so (1001-1000) = 1, giving us the raw nSv/h.
+    const nsvH = Math.round(latest.value);
+
+    const validValues = data
+        .map(item => Math.round(item.value))
+        .filter(v => v !== null && !isNaN(v));
+
+    return {
+        nsvH,
+        history: validValues,
+        station: 'AT2009 Wien - Atomreaktor',
+        measuredAt: latest.date ? new Date(latest.date).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' }) : null,
+        source: 'EURDEP/REMAP',
+        sourceUrl: pageUrl
+    };
+}
+
+async function fetchRadiationFromStrahlenschutz() {
+    const stationId = 'AT2002';
+    const res = await fetch(`https://mb.strahlenschutz.gv.at/api/${stationId}`, {
+        headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+            'Accept': 'application/json',
+        },
+        signal: AbortSignal.timeout(8000),
+    });
+
+    if (res.ok) {
+        const json = await res.json();
+        const entries = Object.entries(json?.data || {})
+            .map(([ts, val]) => [Number(ts), Number(val)])
+            .filter(([ts, val]) => Number.isFinite(ts) && Number.isFinite(val))
+            .sort((a, b) => a[0] - b[0]);
+
+        if (entries.length > 0) {
+            const recent = entries.slice(-24);
+            const [latestTs, latestVal] = recent[recent.length - 1];
+            return {
+                nsvH: Math.round(latestVal),
+                history: recent.map(([, v]) => Math.round(v)),
+                station: 'AT2002 Wien - Radetzkystraße',
+                measuredAt: new Date(latestTs * 1000).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' }),
+                source: 'Strahlenschutz.gv.at (SFWS)',
+                sourceUrl: `https://mb.strahlenschutz.gv.at/station/${stationId}`,
+            };
+        }
+    }
+
+    // Secondary fallback: /api/current snapshot for AT2002 or AT2008
+    const curRes = await fetch('https://mb.strahlenschutz.gv.at/api/current', {
+        headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' },
+        signal: AbortSignal.timeout(8000),
+    });
+    if (!curRes.ok) {
+        throw new Error(`Strahlenschutz.gv.at API error: ${curRes.status}`);
+    }
+    const curJson = await curRes.json();
+    const list = Array.isArray(curJson?.data) ? curJson.data : [];
+    const st = list.find((s) => s.nummer === 'AT2002') || list.find((s) => s.nummer === 'AT2008');
+    if (!st || !Number.isFinite(Number(st.messwert))) {
+        throw new Error('Strahlenschutz.gv.at: Keine Wiener Messwerte gefunden');
+    }
+    const ts = Number(curJson?.time);
+    return {
+        nsvH: Math.round(Number(st.messwert)),
+        history: [Math.round(Number(st.messwert))],
+        station: `${st.nummer} ${st.name}`,
+        measuredAt: Number.isFinite(ts)
+            ? new Date(ts * 1000).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' })
+            : null,
+        source: 'Strahlenschutz.gv.at (SFWS)',
+        sourceUrl: `https://mb.strahlenschutz.gv.at/station/${st.nummer}`,
+    };
+}
+
+async function fetchRadiationData() {
+    try {
+        return await withRetry(() => fetchRadiationFromRemap(), 2, 1000);
+    } catch (remapErr) {
+        console.warn(`Radiation REMAP failed (${remapErr.message}). Falling back to Strahlenschutz.gv.at...`);
+        try {
+            return await withRetry(() => fetchRadiationFromStrahlenschutz(), 2, 1000);
+        } catch (sfwsErr) {
+            throw new SourceUnavailableError(`Strahlungsquellen nicht erreichbar (REMAP: ${remapErr.message}; SFWS: ${sfwsErr.message})`);
+        }
+    }
 }
 
 /**
